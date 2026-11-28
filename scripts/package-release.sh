@@ -3,8 +3,10 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p dist
 version="v$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
-for distro in debian12 ubuntu24 centos7; do
+matched=0
+for distro in debian12 debian13 ubuntu20 ubuntu22 ubuntu24 ubuntu26 centos7 centos9 centos10; do
   if [ -n "${PACKAGE_DISTRO:-}" ] && [ "$PACKAGE_DISTRO" != "$distro" ]; then continue; fi
+  matched=1
   image="pam-tpm-totp-test:$distro"
   stage=$(mktemp -d)
   mkdir -p "$stage/bin" "$stage/lib"
@@ -16,3 +18,7 @@ for distro in debian12 ubuntu24 centos7; do
   tar -C "$stage" -czf "dist/pam-tpm-totp-$version-$distro-x86_64.tar.gz" .
   rm -r "$stage"
 done
+if [ "$matched" -eq 0 ]; then
+  echo "Unknown PACKAGE_DISTRO: $PACKAGE_DISTRO" >&2
+  exit 2
+fi

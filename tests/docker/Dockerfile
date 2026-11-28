@@ -10,9 +10,13 @@ RUN if [ "$DISTRO" = centos7 ]; then \
       yum install -y epel-release && \
       sed -i 's/^metalink=/#metalink=/;s|^#baseurl=http://download.fedoraproject.org/pub/epel/7|baseurl=https://archives.fedoraproject.org/pub/archive/epel/7|' /etc/yum.repos.d/epel*.repo && \
       yum install -y gcc make openssl-devel pkgconfig pam-devel tpm2-tss-devel expect shadow-utils curl ca-certificates python3 autoconf automake libtool json-c-devel libcurl-devel wget; \
+    elif [ "$DISTRO" = centos9 ] || [ "$DISTRO" = centos10 ]; then \
+      dnf --enablerepo=crb install -y gcc make pkgconf-pkg-config pam-devel tpm2-tss-devel swtpm expect shadow-utils ca-certificates python3 util-linux && \
+      dnf clean all; \
     else \
+      if [ "$DISTRO" = ubuntu20 ]; then swtpm_package=; else swtpm_package=swtpm; fi && \
       apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        build-essential pkg-config libpam0g-dev libtss2-dev swtpm expect passwd curl ca-certificates python3 util-linux; \
+        build-essential pkg-config libpam0g-dev libtss2-dev $swtpm_package expect passwd curl ca-certificates python3 util-linux; \
     fi
 RUN if [ "$DISTRO" = centos7 ]; then \
       curl -fsSL https://www.openssl.org/source/old/1.1.1/openssl-1.1.1w.tar.gz -o /tmp/openssl.tar.gz && \

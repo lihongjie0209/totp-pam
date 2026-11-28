@@ -6,6 +6,8 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'
 
 permissions:
   contents: read
@@ -25,12 +27,13 @@ jobs:
         run: cargo test --locked
 
   integration-and-package:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        distro: [debian12, ubuntu24, centos7]
+        distro: [debian12, debian13, ubuntu22, ubuntu24, ubuntu26, centos9, centos10]
     steps:
       - uses: actions/checkout@v4
       - name: Install software TPM
@@ -50,9 +53,38 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  integration-legacy:
+    if: github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [ubuntu20, centos7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install software TPM
+        run: sudo apt-get update && sudo apt-get install -y swtpm
+      - name: Test PAM login
+        env:
+          TEST_DISTRO: ${{ matrix.distro }}
+          KEEP_TEST_IMAGES: '1'
+        run: ./tests/docker/run.sh
+      - name: Package binaries
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          PACKAGE_DISTRO: ${{ matrix.distro }}
+        run: ./scripts/package-release.sh
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-${{ matrix.distro }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [rust, integration-and-package]
+    needs: [rust, integration-and-package, integration-legacy]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
