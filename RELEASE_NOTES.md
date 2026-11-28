@@ -1,9 +1,10 @@
-# v0.1.0
+# v0.1.1
 
-Initial public release of the Rust PAM TOTP module backed by TPM 2.0 sealed secrets.
+This release expands the Docker PAM login integration matrix and the distribution-specific x86_64 archives.
 
-- Password plus TOTP authentication through PAM.
-- Administrator enrollment, import, rotation, deletion, and one-time recovery code issuance.
-- Local console recovery requires the account password and a single-use code. SSH never accepts recovery codes.
-- Docker login integration tests for Debian 12, Ubuntu 24.04, and CentOS 7.
-- Binary archives for x86_64 Linux. Install the PAM module and CLI as described in `README.md` inside each archive. CentOS 7 requires a compatible tpm2-tss 3.2.3 and OpenSSL 1.1 runtime.
+- Regular CI and release archives: Debian 12 and 13, Ubuntu 22.04, 24.04, and 26.04, and CentOS Stream 9 and 10.
+- Legacy compatibility archives: Ubuntu 20.04 and CentOS 7. Their PAM login tests run weekly and before tagged releases.
+- Ubuntu 20.04 and CentOS 7 build a compatible tpm2-tss 3.2.3 stack in the test image. CentOS 7 also builds OpenSSL 1.1.
+- Each archive contains `tpm-totp-admin`, `libpam_tpm_totp.so`, and installation guidance. Verify the published `SHA256SUMS` file before installation.
+
+No authentication or recovery-code behavior changes are included in this release. The archives do not bundle TPM runtime libraries; consult the included README and check dynamic library dependencies on the target host.
