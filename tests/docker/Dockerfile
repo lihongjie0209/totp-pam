@@ -14,14 +14,20 @@ RUN if [ "$DISTRO" = centos7 ]; then \
       dnf --enablerepo=crb install -y gcc make pkgconf-pkg-config pam-devel tpm2-tss-devel swtpm expect shadow-utils ca-certificates python3 util-linux && \
       dnf clean all; \
     else \
-      if [ "$DISTRO" = ubuntu20 ]; then swtpm_package=; else swtpm_package=swtpm; fi && \
+      if [ "$DISTRO" = ubuntu20 ]; then \
+        swtpm_package=; legacy_build_packages='autoconf automake libtool libjson-c-dev libcurl4-openssl-dev libssl-dev'; \
+      else \
+        swtpm_package=swtpm; legacy_build_packages=; \
+      fi && \
       apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        build-essential pkg-config libpam0g-dev libtss2-dev $swtpm_package expect passwd curl ca-certificates python3 util-linux; \
+        build-essential pkg-config libpam0g-dev libtss2-dev $swtpm_package $legacy_build_packages expect passwd curl ca-certificates python3 util-linux; \
     fi
 RUN if [ "$DISTRO" = centos7 ]; then \
       curl -fsSL https://www.openssl.org/source/old/1.1.1/openssl-1.1.1w.tar.gz -o /tmp/openssl.tar.gz && \
       mkdir /tmp/openssl && tar -xzf /tmp/openssl.tar.gz -C /tmp/openssl --strip-components=1 && \
-      cd /tmp/openssl && ./config --prefix=/opt/openssl111 shared && make -j2 && make install_sw && \
+      cd /tmp/openssl && ./config --prefix=/opt/openssl111 shared && make -j2 && make install_sw; \
+    fi && \
+    if [ "$DISTRO" = centos7 ] || [ "$DISTRO" = ubuntu20 ]; then \
       curl -fsSL https://github.com/tpm2-software/tpm2-tss/releases/download/3.2.3/tpm2-tss-3.2.3.tar.gz -o /tmp/tpm2-tss.tar.gz && \
       mkdir /tmp/tpm2-tss && tar -xzf /tmp/tpm2-tss.tar.gz -C /tmp/tpm2-tss --strip-components=1 && \
       cd /tmp/tpm2-tss && ./configure --prefix=/usr/local --disable-doxygen-doc --disable-fapi && make -j2 && make install && ldconfig; \
